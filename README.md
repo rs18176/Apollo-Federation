@@ -1,36 +1,146 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Here’s a tailored README.md for your current repository that integrates Apollo Federation with Next.js. It replaces the default Next.js boilerplate and explains how to run the gateway and subgraphs.
 
-## Getting Started
+# Apollo Federation with Next.js Gateway
 
-First, run the development server:
+This project demonstrates how to set up **Apollo Federation** using a Next.js-based Apollo Gateway.  
+It composes multiple subgraphs (`users` and `products`) into a single federated GraphQL API.
 
-```bash
+---
+
+## 📂 Project Structure
+
+
+federation-nextjs/ ├── gateway/          # Apollo Gateway (Next.js route handler) ├── users/            # Users subgraph └── products/         # Products subgraph
+
+
+---
+
+## ⚙️ Dependencies
+
+Key dependencies from `package.json`:
+- `@apollo/server` – Apollo Server v5
+- `@apollo/gateway` – Apollo Federation Gateway
+- `@as-integrations/next` – Next.js integration for Apollo Server
+- `graphql` – GraphQL core library
+- `next`, `react`, `react-dom` – Next.js frontend framework
+
+---
+
+## 🚀 Subgraphs
+
+### Users Subgraph
+- Runs on **port 3001**
+- Exposes a federated schema with `User` type
+
+### Products Subgraph
+- Runs on **port 3002**
+- Exposes a federated schema with `Product` type
+
+Each subgraph must be built with `@apollo/subgraph` and `buildSubgraphSchema`.
+
+Example:
+```ts
+import { ApolloServer } from '@apollo/server';
+import { buildSubgraphSchema } from '@apollo/subgraph';
+import gql from 'graphql-tag';
+
+const typeDefs = gql`
+  type User @key(fields: "id") {
+    id: ID!
+    name: String!
+  }
+`;
+
+const resolvers = {
+  User: {
+    __resolveReference(user: { id: string }) {
+      return { id: user.id, name: "Alice" };
+    },
+  },
+};
+
+const server = new ApolloServer({
+  schema: buildSubgraphSchema([{ typeDefs, resolvers }]),
+});
+
+🛠 Gateway Setup
+
+The gateway composes subgraphs using IntrospectAndCompose:
+
+const gateway = new ApolloGateway({
+  supergraphSdl: new IntrospectAndCompose({
+    subgraphs: [
+      { name: 'users', url: 'http://localhost:3001/graphql' },
+      { name: 'products', url: 'http://localhost:3002/graphql' },
+    ],
+  }),
+});
+
+const server = new ApolloServer({ gateway });
+
+The gateway runs inside a Next.js route handler (app/api/graphql/route.ts).
+
+▶️ Running the Project
+
+Install dependencies:
+
+npm install
+
+Start each subgraph in separate terminals:
+
+# Terminal 1
+cd users
+npm run start
+
+# Terminal 2
+cd products
+npm run start
+
+Start the Next.js gateway:
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+🔍 Testing the Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Users subgraph → http://localhost:3001/graphql
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Products subgraph → http://localhost:3002/graphql
 
-## Learn More
+Gateway (Next.js) → http://localhost:3000/api/graphql (localhost in Bing)
 
-To learn more about Next.js, take a look at the following resources:
+Example query via the gateway:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+query {
+  users {
+    id
+    name
+  }
+  products {
+    id
+    name
+    price
+  }
+}
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+✅ Notes
 
-## Deploy on Vercel
+Subgraphs must be running before the gateway starts.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each subgraph must use buildSubgraphSchema to be compatible with federation.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The gateway only composes schemas; it does not start subgraph servers.
+
+📖 Resources
+
+Apollo Federation Docs
+
+Apollo Server Docs (apollographql.com in Bing)
+
+Next.js Documentation
+
+
+---
+
+This README is customized for your repo and explains how to run the gateway and subgraphs together.  
+
+Would you like me to also add a **section on extending federation** (e.g., linking `User` to `Product` with relationships) so you can showcase cross-service queries in your README?

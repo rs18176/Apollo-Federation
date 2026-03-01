@@ -1,0 +1,10 @@
+federation_version: 2
+subgraphs:
+  users:
+    routing_url: http://localhost:3001/api/graphql
+    schema:
+      file: ./users-service/schema.graphql
+  products:
+    routing_url: http://localhost:3002/api/graphql
+    schema:
+      file: ./product-service/schema.graphql
